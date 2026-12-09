@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.iOS(.v13)],
     products: [.library(name: "SmartYardVideoPlayer", targets: ["SmartYardVideoPlayer"])],
     dependencies: [
-        .package(path: "../SmartYardLegacyDependencies"),
+        .package(url: "https://github.com/rosteleset/SYiOSLegacyDependencies.git", exact: "1.0.0"),
         .package(url: "https://github.com/SnapKit/SnapKit.git", exact: "5.7.1"),
         .package(url: "https://github.com/ReactiveX/RxSwift.git", exact: "6.9.0"),
         .package(url: "https://github.com/airbnb/lottie-spm.git", exact: "4.4.1"),
@@ -17,7 +17,7 @@ let package = Package(
         .target(
             name: "SmartYardVideoPlayer",
             dependencies: [
-                .product(name: "TouchAreaInsets", package: "SmartYardLegacyDependencies"),
+                .product(name: "TouchAreaInsets", package: "syioslegacydependencies"),
                 .product(name: "SnapKit", package: "SnapKit"),
                 .product(name: "RxSwift", package: "RxSwift"),
                 .product(name: "RxCocoa", package: "RxSwift"),
