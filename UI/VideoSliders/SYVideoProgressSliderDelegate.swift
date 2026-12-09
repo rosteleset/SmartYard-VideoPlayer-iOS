@@ -139,9 +139,8 @@ final class SYVideoProgressSlider: UIView, UIGestureRecognizerDelegate {
 
     /// Sets a thumbnail image at a given index.
     func setThumbnailImage(_ image: UIImage?, atIndex index: Int) {
-        guard let (imageView, activityIndicator) = thumbnailViews[safe: index] else {
-            return
-        }
+        guard thumbnailViews.indices.contains(index) else { return }
+        let (imageView, activityIndicator) = thumbnailViews[index]
 
         imageView.image = image
         activityIndicator.stopAnimating()

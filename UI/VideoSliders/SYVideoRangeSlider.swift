@@ -150,7 +150,8 @@ final class SYVideoRangeSlider: UIView, UIGestureRecognizerDelegate {
 
         addSubview(thumbnailsContainer)
         sendSubviewToBack(thumbnailsContainer)
-        thumbnailsContainer.layerCornerRadius = 3
+        thumbnailsContainer.layer.masksToBounds = true
+        thumbnailsContainer.layer.cornerRadius = 3
 
         let thumbnailViews = [
             (UIImageView(), UIActivityIndicatorView()),
@@ -282,9 +283,8 @@ final class SYVideoRangeSlider: UIView, UIGestureRecognizerDelegate {
 
     /// Sets a thumbnail image at a given index.
     func setThumbnailImage(_ image: UIImage?, atIndex index: Int) {
-        guard let (imageView, activityIndicator) = thumbnailViews[safe: index] else {
-            return
-        }
+        guard thumbnailViews.indices.contains(index) else { return }
+        let (imageView, activityIndicator) = thumbnailViews[index]
 
         imageView.image = image
         activityIndicator.stopAnimating()
@@ -528,10 +528,10 @@ final class SYVideoRangeSlider: UIView, UIGestureRecognizerDelegate {
         let endPosition = positionFromValue(value: self.endPercentage)
 
         startIndicator.center = CGPoint(x: startPosition, y: startIndicator.center.y)
-        startIndicator.size = CGSize(width: 12, height: bounds.height)
+        startIndicator.frame.size = CGSize(width: 12, height: bounds.height)
 
         endIndicator.center = CGPoint(x: endPosition, y: endIndicator.center.y)
-        endIndicator.size = CGSize(width: 12, height: bounds.height)
+        endIndicator.frame.size = CGSize(width: 12, height: bounds.height)
 
         UIView.animate(withDuration: 0.05) { [weak self] in
             guard let self = self else {
@@ -625,9 +625,10 @@ final class SYVideoRangeSlider: UIView, UIGestureRecognizerDelegate {
         let endSeconds = negateConversionLosses(secondsFromValue(value: endPercentage))
         let endIndicatorDate = visibleTimelineStartDate.addingTimeInterval(endSeconds)
 
-        let format: String = {
-            return startIndicatorDate.day == endIndicatorDate.day ? "HH:mm:ss" : "dd.MM HH:mm:ss"
-        }()
+        let calendar = Calendar.current
+        let startDay = calendar.component(.day, from: startIndicatorDate)
+        let endDay = calendar.component(.day, from: endIndicatorDate)
+        let format = startDay == endDay ? "HH:mm:ss" : "dd.MM HH:mm:ss"
 
         let formatter = DateFormatter()
 

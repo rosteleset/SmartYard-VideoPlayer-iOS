@@ -13,13 +13,10 @@ UIKit-based video player UI and playback components for iOS.
 - Swift 5.9
 
 ## Installation
-CocoaPods:
 
-```ruby
-pod 'SmartYardVideoPlayer',
-  :git => 'https://github.com/rosteleset/SmartYard-VideoPlayer-iOS.git',
-  :tag => '0.1.11'
-```
+In Xcode, use **File > Add Package Dependencies** and add the `SmartYardVideoPlayer` product to your app target. Use the `SmartYard-VideoPlayer-iOS` Git repository when consuming a published package release.
+
+For local development, check out `SmartYardLegacyDependencies` next to this repository. Open `Package.swift` in Xcode and build the `SmartYardVideoPlayer` scheme for iOS Simulator.
 
 ## Usage
 ```swift

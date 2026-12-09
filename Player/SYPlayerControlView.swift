@@ -12,8 +12,13 @@ import RxSwift
 import RxCocoa
 import Lottie
 import Kingfisher
-import SwifterSwift
 import TouchAreaInsets
+
+private extension UIEdgeInsets {
+    init(playerTouchInset inset: CGFloat) {
+        self.init(top: inset, left: inset, bottom: inset, right: inset)
+    }
+}
 
 extension SYPlayerControlView {
     enum ButtonType: Int { case play, pause, favourite, fullscreenToggle }
@@ -745,15 +750,15 @@ final class SYPlayerControlView: UIView {
         titleLabel.numberOfLines = 1
         titleLabel.adjustsFontSizeToFitWidth = true
 
-        fullscreenButton.imageForNormal = SYPlayerConfig.shared.icon(.fullscreenEnter)
-        fullscreenButton.imageForSelected = SYPlayerConfig.shared.icon(.fullscreenExit)
+        fullscreenButton.setImage(SYPlayerConfig.shared.icon(.fullscreenEnter), for: .normal)
+        fullscreenButton.setImage(SYPlayerConfig.shared.icon(.fullscreenExit), for: .selected)
         fullscreenButton.tintColor = colors.controlsTintColor
         fullscreenButton.tag = ButtonType.fullscreenToggle.rawValue
-        fullscreenButton.touchAreaInsets = UIEdgeInsets(inset: 12)
+        fullscreenButton.touchAreaInsets = UIEdgeInsets(playerTouchInset: 12)
 
-        soundToggleButton.imageForNormal = SYPlayerConfig.shared.icon(.soundOff)
-        soundToggleButton.imageForSelected = SYPlayerConfig.shared.icon(.soundOn)
-        soundToggleButton.touchAreaInsets = UIEdgeInsets(inset: 12)
+        soundToggleButton.setImage(SYPlayerConfig.shared.icon(.soundOff), for: .normal)
+        soundToggleButton.setImage(SYPlayerConfig.shared.icon(.soundOn), for: .selected)
+        soundToggleButton.touchAreaInsets = UIEdgeInsets(playerTouchInset: 12)
         soundToggleButton.isHidden = !hasSound
 
         rightAccessoryStackView.axis = .vertical
@@ -812,23 +817,27 @@ final class SYPlayerControlView: UIView {
         transportTooltipLabel.numberOfLines = 0
         transportTooltipLabel.adjustsFontForContentSizeCategory = true
 
-        playButton.imageForNormal = SYPlayerConfig.shared.icon(.play)
-        playButton.imageForSelected = SYPlayerConfig.shared.icon(.pause)
-        playButton.touchAreaInsets = UIEdgeInsets(inset: 6)
+        playButton.setImage(SYPlayerConfig.shared.icon(.play), for: .normal)
+        playButton.setImage(SYPlayerConfig.shared.icon(.pause), for: .selected)
+        playButton.touchAreaInsets = UIEdgeInsets(playerTouchInset: 6)
         playButton.tag = ButtonType.play.rawValue
 
-        previousSpeedButton.titleForNormal = "0.5x"
-        previousSpeedButton.setTitleColorForAllStates(colors.controlsTextColor)
-        previousSpeedButton.touchAreaInsets = UIEdgeInsets(inset: 12)
+        let speedButtonStates: [UIControl.State] = [.normal, .selected, .highlighted, .disabled, .focused]
+        for state in speedButtonStates {
+            previousSpeedButton.setTitleColor(colors.controlsTextColor, for: state)
+            nextSpeedButton.setTitleColor(colors.controlsTextColor, for: state)
+        }
+
+        previousSpeedButton.setTitle("0.5x", for: .normal)
+        previousSpeedButton.touchAreaInsets = UIEdgeInsets(playerTouchInset: 12)
         previousSpeedButton.titleLabel?.font = fonts.speedButtonFont
 
-        nextSpeedButton.titleForNormal = "1.5x"
-        nextSpeedButton.setTitleColorForAllStates(colors.controlsTextColor)
-        nextSpeedButton.touchAreaInsets = UIEdgeInsets(inset: 12)
+        nextSpeedButton.setTitle("1.5x", for: .normal)
+        nextSpeedButton.touchAreaInsets = UIEdgeInsets(playerTouchInset: 12)
         nextSpeedButton.titleLabel?.font = fonts.speedButtonFont
 
         progressSlider.setReferenceCalendar(SYPlayerConfig.shared.referenceCalendar)
-        progressSlider.touchAreaInsets = UIEdgeInsets(inset: 6)
+        progressSlider.touchAreaInsets = UIEdgeInsets(playerTouchInset: 6)
         progressSlider.delegate = self
 
         addGestureRecognizer(tapGesture)
@@ -844,14 +853,17 @@ final class SYPlayerControlView: UIView {
             let layout = UICollectionViewFlowLayout()
             layout.scrollDirection = .horizontal
             let cv = UICollectionView(frame: .zero, collectionViewLayout: layout)
-            cv.touchAreaInsets = UIEdgeInsets(inset: 8)
+            cv.touchAreaInsets = UIEdgeInsets(playerTouchInset: 8)
             cv.isPrefetchingEnabled = true
             cv.backgroundColor = .clear
             cv.showsHorizontalScrollIndicator = false
             cv.showsVerticalScrollIndicator = false
             cv.delegate = self
             cv.dataSource = self
-            cv.register(nibWithCellClass: VideoPeriodPickerCell.self)
+            cv.register(
+                UINib(nibName: VideoPeriodPickerCell.reuseIdentifier, bundle: .syPlayer),
+                forCellWithReuseIdentifier: VideoPeriodPickerCell.reuseIdentifier
+            )
             periodCollectionView = cv
 
         case .online:
@@ -1136,7 +1148,7 @@ final class SYPlayerControlView: UIView {
             button.accessibilityIdentifier = item.id
             button.imageView?.contentMode = .scaleAspectFit
             button.adjustsImageWhenHighlighted = true
-            button.touchAreaInsets = UIEdgeInsets(inset: 12)
+            button.touchAreaInsets = UIEdgeInsets(playerTouchInset: 12)
             button.addTarget(
                 self,
                 action: #selector(onRightAccessoryButtonTapped(_:)),
@@ -1241,10 +1253,13 @@ extension SYPlayerControlView: UICollectionViewDataSource {
         cellForItemAt indexPath: IndexPath
     ) -> UICollectionViewCell {
 
-        let cell = collectionView.dequeueReusableCell(
-            withClass: VideoPeriodPickerCell.self,
+        let reusableCell = collectionView.dequeueReusableCell(
+            withReuseIdentifier: VideoPeriodPickerCell.reuseIdentifier,
             for: indexPath
         )
+        guard let cell = reusableCell as? VideoPeriodPickerCell else {
+            preconditionFailure("VideoPeriodPickerCell must be registered with its nib.")
+        }
         cell.setTitle("period.title")
         return cell
     }

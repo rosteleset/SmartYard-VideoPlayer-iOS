@@ -9,6 +9,8 @@
 import UIKit
 
 final class VideoPeriodPickerCell: UICollectionViewCell {
+
+    static let reuseIdentifier = String(describing: VideoPeriodPickerCell.self)
     
     @IBOutlet private weak var titleLabel: UILabel!
 
@@ -16,8 +18,9 @@ final class VideoPeriodPickerCell: UICollectionViewCell {
         super.awakeFromNib()
         
         titleLabel.text = nil
-        layerBorderColor = SYPlayerConfig.shared.colors.periodPickerBorderColor
-        layerCornerRadius = 3
+        layer.borderColor = SYPlayerConfig.shared.colors.periodPickerBorderColor.cgColor
+        layer.masksToBounds = true
+        layer.cornerRadius = 3
         
         updateSelectedState(false)
     }
@@ -36,7 +39,7 @@ final class VideoPeriodPickerCell: UICollectionViewCell {
         let fonts = SYPlayerConfig.shared.fonts
         titleLabel.font = newState ? fonts.periodPickerSelectedFont : fonts.periodPickerFont
         
-        layerBorderWidth = newState ? 1 : 0
+        layer.borderWidth = newState ? 1 : 0
     }
 
 }
