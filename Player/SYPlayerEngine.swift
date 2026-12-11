@@ -46,6 +46,7 @@ protocol SYPlayerEngineDelegate: AnyObject {
 
 final class SYPlayerEngine {
     weak var delegate: SYPlayerEngineDelegate?
+    var onPlaybackIntentChange: (() -> Void)?
 
     private(set) var player: AVPlayer = AVPlayer()
 
@@ -56,7 +57,11 @@ final class SYPlayerEngine {
     private var currentAutoPlay = true
     private var isLiveHLS = false
     private var hlsLatencyMode: SYPlayerHLSLatencyMode = .standard
-    private var shouldPlay = false
+    private(set) var shouldPlay = false {
+        didSet {
+            if oldValue != shouldPlay { onPlaybackIntentChange?() }
+        }
+    }
     private var hasDisplayedFirstFrame = false
     private var didRetryWithFreshAsset = false
     private var stallRecoveryAttempts = 0

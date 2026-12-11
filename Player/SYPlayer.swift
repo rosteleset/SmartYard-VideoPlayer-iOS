@@ -294,6 +294,11 @@ final class SYPlayer: UIView {
         engine.delegate = self
         lowLatencyEngine.delegate = self
         webRTCEngine.delegate = self
+        let updateAudioSession: () -> Void = { [weak self] in
+            self?.updateHLSAudioSessionUsage()
+        }
+        engine.onPlaybackIntentChange = updateAudioSession
+        lowLatencyEngine.onPlaybackIntentChange = updateAudioSession
     }
 
     // MARK: - Public API
@@ -1375,6 +1380,19 @@ final class SYPlayer: UIView {
                 lowLatencyEngine.stop()
                 lowLatencyPlayerLayer.alpha = 0
             }
+        }
+    }
+
+    private func updateHLSAudioSessionUsage() {
+        if engine.shouldPlay || lowLatencyEngine.shouldPlay {
+            webRTCEngine.setHLSAudioSessionInUse(true)
+            return
+        }
+
+        // Wait for AVPlayer.pause() and any immediate replacement playback.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !engine.shouldPlay, !lowLatencyEngine.shouldPlay else { return }
+            webRTCEngine.setHLSAudioSessionInUse(false)
         }
     }
 

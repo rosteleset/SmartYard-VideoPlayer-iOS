@@ -155,6 +155,8 @@ final class SYWebRTCPlayerEngine: NSObject {
     private var remoteAudioTrack: RTCAudioTrack?
     private let rtcAudioSession = RTCAudioSession.sharedInstance()
     private var isAudioSessionActive = false
+    private let audioSessionUseLock = NSLock()
+    private var isHLSAudioSessionInUse = false
     private var offerTask: URLSessionDataTask?
     private var iceGatheringTimeoutWorkItem: DispatchWorkItem?
     private var pendingOffer: RTCSessionDescription?
@@ -281,6 +283,19 @@ final class SYWebRTCPlayerEngine: NSObject {
                 "WebRTC engine setMuted: \(muted), hasAudioTrack: \(remoteAudioTrack != nil)",
                 level: .debug
             )
+        }
+    }
+
+    func setHLSAudioSessionInUse(_ inUse: Bool) {
+        let didChange = audioSessionUseLock.withLock {
+            guard isHLSAudioSessionInUse != inUse else { return false }
+            isHLSAudioSessionInUse = inUse
+            return true
+        }
+        guard didChange, !inUse else { return }
+
+        Self.connectionQueue.async { [self] in
+            releaseAudioSessionIfUnused()
         }
     }
 
@@ -562,10 +577,19 @@ private extension SYWebRTCPlayerEngine {
         peerConnection = nil
         connection?.delegate = nil
         connection?.close()
-        if isAudioSessionActive {
-            isAudioSessionActive = !Self.deactivateAudioSession(rtcAudioSession)
-        }
+        releaseAudioSessionIfUnused()
         isConnectionPlaying = false
+    }
+
+    func releaseAudioSessionIfUnused() {
+        dispatchPrecondition(condition: .onQueue(Self.connectionQueue))
+        guard isAudioSessionActive, peerConnection == nil else { return }
+        // The activation belongs to the shared session, which AVPlayer still needs.
+        guard !audioSessionUseLock.withLock({ isHLSAudioSessionInUse }) else {
+            SYPlayerConfig.shared.log("Keeping the shared audio session active for HLS", level: .debug)
+            return
+        }
+        isAudioSessionActive = !Self.deactivateAudioSession(rtcAudioSession)
     }
 
     func configureAudioSession() {
